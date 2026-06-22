@@ -1,6 +1,7 @@
 #!/bin/bash
 
 HASH=$(echo "$1" | tr '[a-z]' '[A-Z]')
+HASH_LOWERCASE=$(echo "$1" | tr '[A-Z]' '[a-z]')
 
 # extract hash if full magnet link is passed
 case "$1" in
@@ -38,7 +39,6 @@ try_download() {
 	#try_download_wget "$1"   # prefer wget
 }
 
-
 # try HTTP mirrors
 
 try_download  "https://itorrents.org/torrent/$HASH.torrent"
@@ -47,12 +47,13 @@ try_download  "http://torrage.info/torrent.php?h=$HASH"
 
 try_download  "http://btcache.me/torrent/$HASH"
 
-try_download  "https://tfiles.org/torrent/dbe/$HASH%.torrent"
+try_download  "https://webtor.io/$HASH_LOWERCASE.torrent"
 
 # offline:
 # try_download  "http://torcache.to/download/$HASH.torrent"
 # try_download  "http://torrent.cd/$HASH.torrent"
 # try_download  "http://thetorrent.org/$HASH.torrent"
+# try_download  "https://tfiles.org/torrent/dbe/$HASH%.torrent"
 
 # try downloading via P2P
 #aria2c --bt-metadata-only=true --bt-save-metadate=true 

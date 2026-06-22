@@ -2,8 +2,8 @@
 # https://github.com/ReFirmLabs/binwalk/wiki/Usage
 # Some signatures with a high rate of false positives are, by default, only looked for at the beginning of a file. Try running with the -a flag.   https://github.com/redballoonsecurity/ofrak
 echo "$0: binwalk scan..."
-#binwalk --verbose --extract --signature --carve "$@"  # old
 binwalk --verbose   "$@"  # --search-all
+binwalk2 --verbose --extract --signature --carve "$@"  # old
 # WANTED: better magic file: --magic=/usr/share/misc/magic.mgc
 
 # https://github.com/onekey-sec/unblob
@@ -23,5 +23,5 @@ signsrch -s $HOME/.local/bin/signsrch.sig "$@"
 
 # look for well-known containers
 #grep -aobP ".{0,16}(BMG1|NARC|MES|BMS |RTXT).{0,16}" -r
-sfk hexfind -text "/BMG1/" "/NARC/" "/MES[byte 00]/" "/BMS /" "/RTXT[byte FE][byte FF]/" $INPUT
+sfk hexfind -text "/BMG1/" "/NARC/" "/MES[byte 00]/" "/BMS /" "/RTXT[byte FE][byte FF]/" -file $INPUT
 # TODO: more fomats

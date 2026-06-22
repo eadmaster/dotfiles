@@ -181,6 +181,19 @@ case "$INPUTFILEEXT" in
 		7za x -y -o"$OUTPUTDIR" "$INPUTFILE"
 		exit $?
 		;;
+
+	cdi )
+		# cdirip (can only convert to iso) https://github.com/jozip/cdirip
+		cdirip "$INPUTFILE" "$OUTPUTDIR"
+		exit $?
+		;;
+
+	gdi )
+		# http://sourceforge.net/p/dcisotools/  https://github.com/AltoRetrato/gditools3
+		gditools -i "$INPUTFILE" -o "$OUTPUTDIR" --extract-all 
+		exit $?
+		;;
+		
 	
 	d64|adf|dsk|dim|hdf|xdf|fdi|hdi|nib|d77|d88|hdm )  # vintage computer disk images
 		#  https://github.com/aaru-dps/Aaru
@@ -189,6 +202,29 @@ case "$INPUTFILEEXT" in
 		exit $?
 		;;
 
+	# TODO:
+	wad )
+		#quickbms $HOME/quickbms/scripts/doom_wad.bms "$INPUTFILE" "$OUTPUTDIR"
+		exit $?
+		;;
+		
+	cpk )
+		quickbms $HOME/quickbms/scripts/cpk.bms "$INPUTFILE" "$OUTPUTDIR"
+		exit $?
+		;;
+
+	# TODO:
+	resource )
+		quickbms $HOME/quickbms/scripts/unity.bms "$INPUTFILE" "$OUTPUTDIR"
+		exit $?
+		;;
+		
+	# TODO:
+	pak )
+		quickbms $HOME/quickbms/scripts/unreal_tournament_4.bms "$INPUTFILE" "$OUTPUTDIR"
+		exit $?
+		;;
+	
 	chd )
 		# CHD version 5 is not yet supported https://github.com/aaru-dps/Aaru
 		#rm "$OUTPUTDIR"  # Will abort if it exists
@@ -258,11 +294,13 @@ case "$INPUTFILEEXT" in
 	#	;;
 	
 	#TODO: gci )  
-	#TODO: ps2 )  https://github.com/ps2dev/mymc/issues/9
+	#TODO: ps2 )  https://github.com/PCSX2/myMCpp 
 
 	flatpak )
 		# https://github.com/faveoled/flatpak-extract
-		flatpak-extract.py --tmpdir $HOME/flatpak-extract --outdir "$OUTPUTDIR"  "$INPUTFILE"
+		rm -r "$OUTPUTDIR" 
+		#--tmpdir $HOME/$$ 
+		flatpak-extract.py --outdir "$OUTPUTDIR"  "$INPUTFILE"
 		exit $?
 		;;
 	
@@ -287,14 +325,20 @@ case "$INPUTFILEEXT" in
 		exit $?
 		;;
 
+	cia )
+		# https://github.com/Kc57/ntool
+		ntool cia_extractall  "$INPUTFILE" #NOT SUPPORTED: --out "$OUTPUTDIR"
+		mv "$INPUTFILENAME" "$OUTPUTDIR/"
+		exit $?
+		;;
+		
 	3ds )
-		# https://github.com/3DSGuy/Project_CTR/blob/master/ctrtool/README.md
-		# https://gbatemp.net/threads/3ds-romfs-bin-extraction.399611/post-5729855
-		ctrtool -x --romfsdir="$OUTPUTDIR" "$INPUTFILE"
-		ctrtool -p --exefs="${OUTPUTDIR}/DecryptedExeFS.bin"  "$INPUTFILE"
-		mkdir "$OUTPUTDIR/exe"
-		ctrtool -t exefs --exefsdir="${OUTPUTDIR}/exe" "${OUTPUTDIR}/DecryptedExeFS.bin" --decompresscode 
-		sleep 10
+		# https://github.com/Kc57/ntool
+		ntool cci_extractall  "$INPUTFILE" #NOT SUPPORTED: --out "$OUTPUTDIR"
+		mv "$INPUTFILENAME" "$OUTPUTDIR/"
+		exit $?
+			
+		# alt. https://github.com/evandixon/DotNet3dsToolkit
 		exit $?
 		;;
 	
@@ -302,6 +346,15 @@ case "$INPUTFILEEXT" in
 		# https://wit.wiimm.de/info/command-line.html
 		#rm -r "$OUTPUTDIR"
 		wit --progress  extract "$INPUTFILE" "$OUTPUTDIR"
+		exit $?
+		;;
+	
+	wad )
+		# https://github.com/NinjaCheetah/WiiPy
+		wiipy wad unpack "$INPUTFILE" "$OUTPUTDIR"
+		[ $? -eq 0 ] && exit 0
+		# https://github.com/Plombo/romextract
+		wadunpacker "$INPUTFILE" "$OUTPUTDIR"
 		exit $?
 		;;
 		

@@ -229,7 +229,7 @@ alias datecp=cpdate
 # always verbose cp, ln, mv and rm
 #NO? alias cp='cp -vi' -> "-i" override "-f" switch
 #alias cp='cp -va'
-alias cp='cp -v'
+alias cp='cp -vp'
 # WANTED: progress bar  https://unix.stackexchange.com/questions/65077/is-it-possible-to-see-cp-speed-and-percent-copied
 #  | progress https://github.com/Xfennec/progress
 [ ! -z "$ANDROID_ROOT" ] && alias cp="cp -p"
@@ -259,7 +259,8 @@ alias sdelete=srm
 alias shred=srm
 #alias zerofree="sfill -llz"  # moved in a script
 alias zerofillfreespace=zerofree
-zerooverwrite() { dd if=/dev/zero of="$1" bs=$(stat -c%s "$1") count=1 ; }
+zerooverwrite() { [ -z "$1" ] && echo "usage: zerofill file" || dd if=/dev/zero of="$1" bs=$(stat -c%s "$1") count=1 ; }
+alias zerofill=zerooverwrite
 #zerofilldrive() { sudo "pv < /dev/zero > $1" ; } # moved in a script
 
 alias undelete=testdisk
@@ -320,13 +321,19 @@ unhide() { mv -v "$1" "${1:1}" ; }
 # easier find with fd https://github.com/sharkdp/fd
 if which fd >/dev/null 2>&1 ; then
     #alias fd=fdfind
-    f() { fd --no-ignore --hidden --ignore-case --glob "*$@*" ; }
+    f() { fd --no-ignore --hidden --ignore-case --no-follow --glob "*$@*" ; }
 else
     alias f="find . -xdev -iname"  # 2>/dev/null  -> skip permission denied errors https://unix.stackexchange.com/questions/19430/how-do-i-remove-permission-denied-printout-statements-from-the-find-program
 fi
 #alias f=fd
 #alias search=fd
 #alias ff=fd  # also used for firefox
+
+if which ugrep >/dev/null 2>&1 ; then
+    #alias ugrep="ugrep --pretty --dereference-files"
+    zf() { ugrep -z -l --pretty --color=never --dereference-files -g "*$@*" "" ; }  # search inside zip archives
+    alias zipfind=zf
+fi
 
 # wildcard support for commands not having it natively. usage: repeat "cmd arg1 arg2 ..." *.ext
 # TODO: move in an external script?
@@ -548,6 +555,10 @@ if which sfk >/dev/null 2>&1 ; then
     alias hexcat="sfk hexdump -raw"   # http://stahlworks.com/sfk-hexdump
     #alias bin2hex=hexcat
     alias partcopy="sfk partcopy"   # http://stahlworks.com/sfk-partcopy
+    alias bin2hexstr="sfk hexdump -raw"
+    alias bin2str=bin2hexstr
+    bin2hexstr2clip() { sfk hexdump -raw "$@" | pbcopy ; echo "$0: copied: " ; sfk hexdump -raw "$@" ; }
+    alias bin2clip=bin2hexstr2clip
 fi
 
 # https://github.com/marcrobledo/RomPatcher.js/issues/76
@@ -674,6 +685,7 @@ saydate() { say "today is $(date '+%A %d %B 20 %y')" ; }
 #alias av=antivir -> MOVED IN av
 #alias avupdate=
 #alias avmem="clamscan --memory"
+alias virusscan=av
 
 #alias links=elinks
 alias lynx=links
@@ -962,6 +974,8 @@ if [ -d $PENDRIVE/Documents/db ]; then
 	#alias aapinouts=pinoutsaa
 	#fzfasciifromzip() {  unzip -Z1 "$1" | fzf --exact --no-extended | xargs unzip -p "$1" ; } # select a file inside a zipped archive and print it
 	#electfzf() { export FZF_DEFAULT_COMMAND="find  $PENDRIVE/Documents/db/elect -iname '*.txt' -o -name '*.md' " ; fzf --exact --no-extended | xargs cat  ; }
+	
+	memesearch() { fuzzyfind "$@" $PENDRIVE/Documents/img/meme ; }
 	
 	psxsearch() { grep -i "$1" $PENDRIVE/Documents/db/vg/ps1/sonyindex_PSone*.txt ; }
 	alias ps1search=psxsearch
@@ -1693,7 +1707,7 @@ if which gpg >/dev/null 2>&1 ; then
     gpgsign() { gpg -v -a -s --detach-sign < "$*" > "$*.sig" ; [ -f "$*.sig" ] && echo "$0: $*.sig created"; }
     gpgsearchkeys() { gpg -v --keyserver pool.sks-keyservers.net --search-keys "$@" ; }
     alias gpggetkey="gpg --recv-keys"
-    alias gpgverify="gpg --verbose --verify"
+    alias gpgverify="gpg --keyserver-options auto-key-retrieve --verbose --verify"
     # symmetric
     #alias gpgcrypt="gpg -a -c --pinentry-mode=loopback --no-symkey-cache --verbose"
     #alias gpgencrypt=gpgcrypt
@@ -1903,6 +1917,7 @@ if which adb >/dev/null 2>&1 ; then
     alias androidphotostransfer="androidget sdcard/DCIM"  # "storage/sdcard1/DCIM/Camera" if using SD card
     alias androidremountsystemrw="adb root ; adb remount"  # TODO: reconnect before the 2nd command if necessary...  https://android.stackexchange.com/questions/60446/cant-remount-system-in-rw
     #TODO: alias androidassistantquery="adb shell am start-activity com.google.android.apps.googleassistant/.AssistantActivity"
+    #TODO: alias eject="sm unmount public:??? |vdc volume unmount"  # unmount usb pendrive
 fi
 
 # kdeconnect aliases
@@ -2034,6 +2049,7 @@ alias meteo=weather
 
 alias wordscount="wc -w"
 alias linescount="wc -l"
+alias countlines="wc -l"
 alias bytescount="wc -c"
 alias charscount="wc -m"
 #countcharslike() { tr -cd $1 | wc -m ; }
@@ -2192,7 +2208,9 @@ fi
 #alias g="grep -I -n --exclude \*.min.js --color=always --devices=skip"
 
 if which rg >/dev/null 2>&1 ; then
-    alias rg="rg --max-columns 1000 --no-binary --no-ignore --hidden --ignore-case --fixed-strings "
+    alias rg="rg --no-messages --no-follow  --max-columns 1000 --no-binary --no-ignore --hidden --ignore-case --fixed-strings"
+    #  --follow
+    # --search-zip
     # --glob '!*.min.*'"  # exclude minified code
     # ... https://github.com/BurntSushi/ripgrep/
 else
@@ -2287,6 +2305,7 @@ if which git >/dev/null 2>&1 ; then
     alias gitsyncupstream=gitupdatewithupstream
     alias gitsquashall='git reset $(git commit-tree "HEAD^{tree}" -m "Squashed all")'
     #alias gitrevert="git restore"
+    gitrecursiveadd() { find . -name "$@" -print0 | xargs -0 git add ; }  # https://stackoverflow.com/questions/2855140/recursively-add-files-by-pattern
 fi
 
 # pandoc aliases
@@ -2330,6 +2349,8 @@ if which wine >/dev/null 2>&1 ; then
 	#alias wine98="WINEARCH=win32 WINEPREFIX=~/.wine98 wine"
 	alias wine98=wine32
 	alias winewindowed="wine explorer /desktop=name,1024x768 "
+	alias windowedwine=winewindowed
+	alias winereboot="wineserver -k && wineboot"
 fi
 
 alias setlibrarypath2cwd="export LD_LIBRARY_PATH=."
@@ -2579,7 +2600,7 @@ if which sttr >/dev/null 2>&1 ; then
     alias urlsextract="sttr extract-urls"
     alias hex2ascii="sttr hex-decode"
     alias ascii2hex="sttr hex-encode"
-    alias linescount="sttr lines-count"
+    #alias linescount="sttr lines-count"
     #alias md2html="sttr markdown-html"  # moved in script
 fi
 
@@ -2622,6 +2643,22 @@ alias psxisoinfo=psxbp  # https://github.com/alex-free/lib-enigma
 
 githubreposize() { curl -s "https://api.github.com/repos/$@" | jq '.size' | numfmt --to=iec --from-unit=1024 ; }  # TODO: extract from full URL  https://gist.github.com/dingzeyuli/f07c126b74371adba4b7dbe181cb57d2
 # TODO: gitreposize
+
+
+# https://github.com/archlinux-downgrade/downgrade
+if which downgrade >/dev/null 2>&1 ; then
+    alias outdatedinstall="sudo downgrade"
+    alias installoutdated=outdatedinstall
+fi
+
+if which gamescope >/dev/null 2>&1 ; then
+    alias windowed="gamescope --borderless --"  #  -W 1280 -H 720 
+    alias borderless="gamescope --borderless --"
+fi
+
+if which fc-cache >/dev/null 2>&1 ; then
+    alias fontsreload="fc-cache -fv"
+fi
 
 if which ipfs >/dev/null 2>&1 ; then
     alias ipfshash="ipfs add --quiet --only-hash "

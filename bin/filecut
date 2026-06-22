@@ -81,7 +81,7 @@ case $INPUTFILETYPE in
 	video/* | audio/* )
 		echo "$(basename $0): cutting media from $RANGE_START to $RANGE_END seconds: $INPUTFILE to $OUTPUTFILE..."  >&2
 		
-		ffmpeg -ss $RANGE_START -i "$INPUTFILE" -to $RANGE_END -c copy "$OUTPUTFILE"
+		ffmpeg -ss $RANGE_START -to $RANGE_END -i "$INPUTFILE"  -c copy "$OUTPUTFILE"
 		_ES=$? ; [ $_ES -ne 127 ] && exit $_ES
 		# else
 		exit 127

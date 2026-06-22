@@ -492,6 +492,19 @@ case "$1" in
 		
 		# TODO: check in Repology https://repology.org/api
 		
+		echo "$0: appimage:"
+		curl --fail --head --silent --output /dev/null  "https://github.com/Portable-Linux-Apps/Portable-Linux-Apps.github.io/blob/main/apps/${PACKAGE_NAME}.md"
+		[ $? -eq 0 ] && echo "$0: FOUND https://portable-linux-apps.github.io/apps/${PACKAGE_NAME}.html"
+		curl --fail --head --silent --output /dev/null  "https://appimage.github.io/${PACKAGE_NAME}/"
+		[ $? -eq 0 ] && echo "$0: FOUND https://appimage.github.io/${PACKAGE_NAME}/"
+		curl --fail --head --silent --output /dev/null  "https://github.com/pkgforge-dev/${PACKAGE_NAME}-AppImage"
+		[ $? -eq 0 ] && echo "$0: FOUND https://github.com/pkgforge-dev/${PACKAGE_NAME}-AppImage"
+		# ... https://github.com/AppImageCommunity/awesome-appimage#appimage-discovery
+		
+		echo "$0: static builds:"
+		curl --fail --head --silent --output /dev/null "https://github.com/pkgforge/soarpkgs/tree/main/packages/${PACKAGE_NAME}"
+		[ $? -eq 0 ] && echo "$0: FOUND https://github.com/pkgforge/soarpkgs/tree/main/packages/${PACKAGE_NAME}"
+		
 		exit 0
 		;;
 

@@ -134,7 +134,7 @@ case "$INPUTFILEEXT" in
 		;;
 	
 	pgp|sig|asc|sign ) # signature files
-		gpg --verbose --verify "$INPUTFILE" 2>& 1 | grep --color=always -e "^" -e '.*signature from.*'
+		gpg --verbose --keyserver-options auto-key-retrieve --verify "$INPUTFILE" #2>& 1 | grep --color=always -e "^" -e '.*signature from.*'
 		# ALTERNATIVE: openssl (req. certificate path?)
 		exit $?
 		;;
@@ -184,8 +184,11 @@ case "$INPUTFILEEXT" in
 
 	# TODO: custom xml documents formats: sgml|xsd|xsl|opml|kml|poi|wis|nzb )
 	
+	#TODO: gci )
+	
 	ps2 )
-		mymcplus "$INPUTFILE" check
+		mymcplus "$INPUTFILE" check  # https://pypi.org/project/mymcplus/
+		myMCpp -i "$INPUTFILE" check  # https://github.com/PCSX2/myMCpp
 		exit $?
 		;;
 esac

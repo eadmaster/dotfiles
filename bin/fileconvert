@@ -59,6 +59,7 @@ case $INPUTFILEEXT in
 	xml ) INPUTFILETYPE=application/xml ;;
 	json ) INPUTFILETYPE=application/json ;;
 	html|htm ) INPUTFILETYPE=text/html ;;
+	bdf ) INPUTFILETYPE=application/x-font-bdf ;;
 esac
 
 # extensions aliases
@@ -100,17 +101,28 @@ elif [ "$INPUTFILEEXT" = "tex" ] && [ "$OUTPUTFILEEXT" = "pdf"] ; then
 	exit $?
 	
 # sqlite formats
-elif [ "$INPUTFILEEXT" = "sqlite" ] && [ "$OUTPUTFILEEXT" = "sql"] ; then
+elif [ "$INPUTFILEEXT" = "db" ] && [ "$OUTPUTFILEEXT" = "sql" ] ; then
 	sqlite3 "$INPUTFILE" .dump > "$OUTPUTFILE"
 	# TODO: python, php alternatives
 	exit $?
-elif [ "$INPUTFILEEXT" = "db" ] && [ "$OUTPUTFILEEXT" = "sql"] ; then   # BSD DBM DATABASE FILES
-	db_sql "$INPUTFILE" -f "$OUTPUTFILE"
+elif [ "$INPUTFILEEXT" = "csv" ] && [ "$OUTPUTFILEEXT" = "db" ] ; then
+	# TODO: more alternatives
+	sqlite3 "$OUTPUTFILE" ".mode csv" ".import --csv $INPUTFILE users"  # assumes ".separator ','"
 	exit $?
-elif [ "$INPUTFILEEXT" = "db" ] && [ "$OUTPUTFILEEXT" = "txt"] ; then
-	db_dump "$INPUTFILE" -f "$OUTPUTFILE"
-	# TODO: python alternative
+elif [ "$INPUTFILEEXT" = "json" ] && [ "$OUTPUTFILEEXT" = "db" ] ; then
+	# using https://github.com/simonw/sqlite-utils
+	sqlite-utils insert "$OUTPUTFILE" "$INPUTFILENAME" "$INPUTFILE"
+	# TODO: more alternatives
 	exit $?
+	
+# BSD DBM DATABASE FILES
+#elif [ "$INPUTFILEEXT" = "db" ] && [ "$OUTPUTFILEEXT" = "sql"] ; then   
+#	db_sql "$INPUTFILE" -f "$OUTPUTFILE"
+#	exit $?
+#elif [ "$INPUTFILEEXT" = "db" ] && [ "$OUTPUTFILEEXT" = "txt"] ; then
+#	db_dump "$INPUTFILE" -f "$OUTPUTFILE"
+#	# TODO: python alternative
+#	exit $?
 #elif [ "$INPUTFILEEXT" = "db" ] && [ "$OUTPUTFILEEXT" = "csv"] ; then
 	# TODO: using python dbm module  https://docs.python.org/2/library/dbm.html
 #	python - "$INPUTFILE" <<EOF
@@ -131,6 +143,11 @@ elif [ "$INPUTFILEEXT" = "db" ] && [ "$OUTPUTFILEEXT" = "txt"] ; then
 # ROM dumps conversions
 elif [ "$INPUTFILEEXT" = "bin" ] && [ "$OUTPUTFILEEXT" = "iso" ] ; then
 	iat -i "$INPUTFILE" -o "$OUTPUTFILE" --iso
+	exit $?
+elif [ "$INPUTFILEEXT" = "iso" ] && [ "$OUTPUTFILEEXT" = "bin" ] ; then
+	#iat -i "$INPUTFILE" -o "$OUTPUTFILE"
+	# https://www.poweriso.com/tutorials/command-line-argus.htm
+	piso convert "$INPUTFILE" -o "$OUTPUTFILE" -disable-optimization
 	exit $?
 elif [ "$INPUTFILEEXT" = "gen" ] || [ "$INPUTFILEEXT" = "bin" ] && [ "$OUTPUTFILEEXT" = "smd" ] ; then  # ROM DUMPS
 	cp "$INPUTFILE" "$OUTPUTFILE"
@@ -156,6 +173,13 @@ elif [ "$OUTPUTFILEEXT" = "smc" ] ; then
 elif [ "$OUTPUTFILEEXT" = "chd" ] ; then
 	chdman createcd -i "$INPUTFILE" -o "$OUTPUTFILE"
 	# TODO: mono $HOME/opt/BizHawk/DiscoHawk.exe
+	exit $?
+elif [ "$INPUTFILEEXT" = "iso" ] && [ "$OUTPUTFILEEXT" = "cso" ] ; then
+	# PSP iso compressor https://github.com/unknownbrackets/maxcso
+	maxcso "$INPUTFILE" -o "$OUTPUTFILE"
+	exit $?
+elif [ "$INPUTFILEEXT" = "cso" ] && [ "$OUTPUTFILEEXT" = "iso" ] ; then
+	maxcso --decompress "$INPUTFILE" -o "$OUTPUTFILE"
 	exit $?
 
 # TODO: datfiles conversion
@@ -338,6 +362,14 @@ case $INPUTFILETYPE in
 		esac
 		exit $?
 		;;
+	font/* | application/x-font-* | application/vnd.ms-opentype )
+		# https://fontforge.org/docs/tutorial/scripting-tutorial.html
+		fontforge -lang=ff -c "Open(\"$INPUTFILE\"); Generate(\"$OUTPUTFILE\")"
+		fontforge -lang=py -c "import fontforge; f = fontforge.open(\"$INPUTFILE\"); f.generate(\"$OUTPUTFILE\")"
+		#alt. for bdf->otb
+		#fonttosfnt -v -o custom_combos.otb custom_combos.bdf
+		exit $?
+		;;
 esac
 
 # try to detect input file type based on its extension
@@ -389,10 +421,6 @@ case $INPUTFILEEXT in
 				rm -r $TMPDIR/$$_fileconvert
 				exit $_EXITSTATUS
 				;;
-			cso )
-				maxcso "$INPUTFILE" -o "$OUTPUTFILE"
-				exit $?
-				;;
 			# TODO: arj, cab, cpio, lha|lzh, wim
 		esac
 		# ...
@@ -425,7 +453,7 @@ case $INPUTFILEEXT in
 		# WANTED: open source alternative https://softwarerecs.stackexchange.com/questions/30424/open-source-commandline-tool-to-create-ovf-and-ova-files
 		exit $?
 		;;
-	ov2|kml|gpx|poi|geojson|shp|dxf )
+	ov2|kml|gpx|poi|geojson|shp|dxf|gpkg )
 		# using gpsbabel  https://www.gpsbabel.org/capabilities.html
 		gpsbabel -D 1 -i $INPUTFILEEXT -f "$INPUTFILE" -o $OUTPUTFILEEXT -F "$OUTPUTFILE"
 		_ES=$? ; [ $_ES -eq 0 ] && exit $_ES
