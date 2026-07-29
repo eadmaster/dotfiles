@@ -57,3 +57,9 @@ dockerclean
 #rm -rf "$HOME/.cache/chromium/*"
 #rm -rf "$HOME/.cache/moonchild productions/*"
 #rm -rf $HOME/.cache/waterfox/*
+
+# old setting files https://github.com/b3nj5m1n/xdg-ninja
+# xdgnj
+
+echo "$0: empty trash..."  # https://askubuntu.com/questions/468721/how-can-i-empty-the-trash-using-terminal
+gio trash --empty

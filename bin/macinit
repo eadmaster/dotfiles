@@ -176,6 +176,7 @@ alias atest="7z t -bb1"
 #alias acat=file2txt
 alias aratio="zipinfo -m"  # TODO: support other archives formats https://superuser.com/questions/189622/how-to-list-the-contents-of-a-zip-along-w-file-sizes-and-compression-ratio-via
 zipfindlatest() { 7z l "$@" | grep -F "....A" | sort | tail -n2 ; }
+alias zipfolders="fd . -t d -x zip -r '{}.zip' '{}'"  # https://stackoverflow.com/questions/20452384/how-to-compress-multiple-folders-each-into-its-own-zip-archive
 
 alias pprint=file2txt
 #alias html2txt=html2text
@@ -333,6 +334,7 @@ if which ugrep >/dev/null 2>&1 ; then
     #alias ugrep="ugrep --pretty --dereference-files"
     zf() { ugrep -z -l --pretty --color=never --dereference-files -g "*$@*" "" ; }  # search inside zip archives
     alias zipfind=zf
+    alias zgrep=zf
 fi
 
 # wildcard support for commands not having it natively. usage: repeat "cmd arg1 arg2 ..." *.ext
@@ -767,7 +769,7 @@ alias check=filecheck
 alias filetest=filecheck
 alias verify=filecheck
 alias lint=filecheck
-alias spell=filecheck
+#alias spell=filecheck
 alias fix=filefix
 alias repair=filefix
 alias crack=filecrack
@@ -1808,7 +1810,6 @@ if which rclone >/dev/null 2>&1 ; then
     #gdriveput() { rclone copy . "gdrive:$2" --include "$1" --copy-links -v -v; }
     gdrivecat() { rclone cat "gdrive:$1" ; }
     gdrivegrep() { rclone cat "gdrive:$2" | grep "$1" ; }  #TODO: online ver -> use in findnote
-    #eadmastertkput() { rclone copy $1 eadmastertk:$2 -v; }
     #NO? only for dirs: gdrivedircmp() { rclone check "gdrive:$1" "$2" -v ; }
     gdrivediff() { rclone cat "gdrive:$2" | diff -qs "$1" - ; }
     #gdrivedu() { rclone size "gdrive:$1" -v  ; }
@@ -2170,7 +2171,7 @@ if which pipx >/dev/null 2>&1 ; then
     alias pipxupdate="pipx upgrade"
     pipxinstallfromgit() { pipx install "git+$1" ; }
     alias pipxinstallinto="pipx inject"
-    #alias pipxlistoutdated="pipx ..."  # https://github.com/pypa/pipx/issues/149
+    alias pipxlistoutdated="pipx list --outdated"  # https://github.com/pypa/pipx/issues/149
 fi
 
 if which go >/dev/null 2>&1 ; then 
@@ -2352,6 +2353,14 @@ if which wine >/dev/null 2>&1 ; then
 	alias windowedwine=winewindowed
 	alias winereboot="wineserver -k && wineboot"
 fi
+
+if which gamescope >/dev/null 2>&1 ; then
+    alias windowed="gamescope --borderless --"  #  -W 1280 -H 720 
+    alias borderless="gamescope --borderless --"
+    alias winewindowed="gamescope --borderless -- wine"
+    alias windowedwine=winewindowed
+fi
+
 
 alias setlibrarypath2cwd="export LD_LIBRARY_PATH=."
 
@@ -2649,11 +2658,6 @@ githubreposize() { curl -s "https://api.github.com/repos/$@" | jq '.size' | numf
 if which downgrade >/dev/null 2>&1 ; then
     alias outdatedinstall="sudo downgrade"
     alias installoutdated=outdatedinstall
-fi
-
-if which gamescope >/dev/null 2>&1 ; then
-    alias windowed="gamescope --borderless --"  #  -W 1280 -H 720 
-    alias borderless="gamescope --borderless --"
 fi
 
 if which fc-cache >/dev/null 2>&1 ; then

@@ -577,6 +577,8 @@ case "$1" in
 
 		pip list
 		
+		pipx list
+		
 		npm ls -g
 		
 		#gem query --local
@@ -604,6 +606,8 @@ case "$1" in
 		brew outdated
 		
 		pip list --outdated
+		
+		pipx list --outdated  # https://github.com/pypa/pipx/issues/149
 		
 		npm outdated -g
 		

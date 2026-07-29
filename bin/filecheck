@@ -100,7 +100,7 @@ case "$INPUTFILEEXT" in
 		exit $?
 		;;
 	
-	smc|sfc|fig|gb|gbc|gba|nds|n64|z64|smd|gen|md|32x|pce|nes|fds|sms|gg|ws|wsc|jag|ngp|ngc|vb )
+	smc|sfc|fig|gb|gbc|gba|nds|n64|z64|smd|gen|32x|pce|nes|fds|sms|gg|ws|wsc|jag|ngp|ngc|vb )  # md|
 		ucon64 "$INPUTFILE"
 		exit $?
 		;;
@@ -302,10 +302,16 @@ case "$INPUTFILETYPE" in
 	text/plain )  # plaintext: check mispelled words, encoding and newlines inconsistencies
 		echo "$(basename $0) info: mispelled words found:" >&2
 		hunspell -l -d en_US,en-US,it-IT "$INPUTFILE"  # -l -L -w 
-		_ES=$? ; [ $_ES -ne 127 ] && exit $_ES
+		#_ES=$? ; [ $_ES -ne 127 ] && exit $_ES
 		aspell list < "$INPUTFILE"   # --data-dir=$DICPATH --ignore=3 --dont-backup --ignore-case --dont-ignore-case --lang=en
 		#MORE ALTERNATIVES: ispell
-		# TODO: alternative: split text by words and search them in an external dict from /p/Documents/db/dict/*.dic.gz
+
+		# TODO: http://wiki.languagetool.org/command-line-options
+		#java -jar $HOME/opt/LanguageTool/languagetool-commandline.jar -l en-US "$@"
+
+		# https://github.com/Automattic/harper
+		harper-cli lint --no-color "$@"   # --ignore ... --only ...
+		_ES=$? ; [ $_ES -ne 127 ] && exit $_ES
 		
 		# TODO: check newlines inconsistencies 
 		# check encoding inconsistencies using https://ftfy.readthedocs.io/en/latest/cli.html
