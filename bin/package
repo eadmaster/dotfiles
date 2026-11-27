@@ -134,7 +134,7 @@ case "$1" in
 		
 		flatpak install "$PACKAGE_NAME"
 		_ES=$? ; [ $_ES -eq 0 ] && exit $_ES
-		
+				
 		# else
 		#exit 127
 		;;
@@ -487,8 +487,12 @@ case "$1" in
 		#curl -L -H "Accept: application/vnd.github+json" https://api.github.com/repos/$PACKAGE_NAME/$PACKAGE_NAME/releases/latest | jq .
 	
 		# check builds on https://pkgs.pkgforge.dev/
-		curl -f "https://pkgs.pkgforge.dev/repo/bincache/x86_64-linux/$PACKAGE_NAME/$PACKAGE_NAME/raw.json"
-		curl -f "https://pkgs.pkgforge.dev/repo/pkgcache/x86_64-linux/$PACKAGE_NAME/appimage/official/stable/$PACKAGE_NAME/raw.json"
+		curl --fail --head --silent --output /dev/null "https://pkgs.pkgforge.dev/repo/bincache/x86_64-linux/$PACKAGE_NAME/$PACKAGE_NAME/raw.json"
+		[ $? -eq 0 ] && echo "$0: FOUND on pkgforge"
+		curl --fail --head --silent --output /dev/null "https://pkgs.pkgforge.dev/repo/pkgcache/x86_64-linux/$PACKAGE_NAME/appimage/official/stable/$PACKAGE_NAME/raw.json"
+		[ $? -eq 0 ] && echo "$0: FOUND on pkgforge"
+		curl --fail --head --silent --output /dev/null "https://raw.githubusercontent.com/ivan-hc/AM/refs/heads/main/programs/x86_64/$PACKAGE_NAME"
+		[ $? -eq 0 ] && echo "$0: FOUND on pkgforge"
 		
 		# TODO: check in Repology https://repology.org/api
 		
@@ -504,6 +508,10 @@ case "$1" in
 		echo "$0: static builds:"
 		curl --fail --head --silent --output /dev/null "https://github.com/pkgforge/soarpkgs/tree/main/packages/${PACKAGE_NAME}"
 		[ $? -eq 0 ] && echo "$0: FOUND https://github.com/pkgforge/soarpkgs/tree/main/packages/${PACKAGE_NAME}"
+		
+		echo "$0: Meta Package Manager:"
+		mpm search --exact "$PACKAGE_NAME"
+		# https://github.com/kdeldycke/meta-package-manager
 		
 		exit 0
 		;;

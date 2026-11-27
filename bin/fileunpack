@@ -230,8 +230,8 @@ case "$INPUTFILEEXT" in
 		#rm "$OUTPUTDIR"  # Will abort if it exists
 		#aaru filesystem extract "$INPUTFILE" "${OUTPUTDIR}_new"
 		
-		chdman extractcd -i "$INPUTFILE" -f -o "$OUTPUTDIR/${OUTPUTDIR}.img"
-		chdman extracthd -i "$INPUTFILE" -f -o "$OUTPUTDIR/${OUTPUTDIR}.img"
+		chdman extractcd -i "$INPUTFILE" -f -o "$OUTPUTDIR/${INPUTFILENAME}.cue" -ob "$OUTPUTDIR/${INPUTFILENAME}.bin"
+		#chdman extracthd -i "$INPUTFILE" -f -o "$OUTPUTDIR/${OUTPUTDIR}"
 		exit $?
 		;;
 		
@@ -310,7 +310,8 @@ case "$INPUTFILEEXT" in
 		appimagetool -v "$INPUTFILE" "$OUTPUTDIR"
 		[ $? -eq 0 ] && exit 0
 		
-		#./"$INPUTFILE" --appimage-extract "$OUTPUTDIR" # creates "squashfs-root",  no switch for $OUTPUTDIR  https://docs.appimage.org/user-guide/run-appimages.html#extract-the-contents-of-an-appimage
+		#./"$INPUTFILE" --appimage-extract "$OUTPUTDIR" # creates "squashfs-root",  no switch for $OUTPUTDIR  https://github.com/AppImage/AppImageKit/issues/1214  
+		# mv -r squashfs-root "$OUTPUTDIR"
 		#[ $? -eq 0 ] && exit 0
 		
 		# ... https://superuser.com/questions/1301583/how-can-i-extract-files-from-an-appimage
@@ -339,6 +340,12 @@ case "$INPUTFILEEXT" in
 		exit $?
 			
 		# alt. https://github.com/evandixon/DotNet3dsToolkit
+		exit $?
+		;;
+	
+	vpk )
+		# https://github.com/DevYukine/rom-converto/blob/main/docs/cli.md#vita-ps-vita
+		rom-converto vita extract "$INPUTFILENAME" "$OUTPUTDIR"
 		exit $?
 		;;
 	

@@ -86,6 +86,7 @@ case $INPUTFILEEXT in
 	#	;&
 		
 	ps|pdf|xps|djvu|prc|mobi|epub|lit|cbz|cbr|cb7|azw3|azw|kf8|fb2|pdb|chm )
+		pdfcraft-cli info "$INPUTFILE"  # https://github.com/storytold/pdfcraft/
 		ebook-meta "$INPUTFILE"
 		exit $?
 		;;
@@ -110,6 +111,8 @@ case $INPUTFILEEXT in
 	cue|nrg|mdf|pdi|cdi|b5i|gdi|ccd )
 		aaru image info "$INPUTFILE"
 		#aaru fs list "$INPUTFILE"
+		rom-converto info "$INPUTFILE" # https://github.com/DevYukine/rom-converto/blob/main/docs/cli.md#info
+		openrom-core --detect "$INPUTFILE" # https://github.com/M5Devs/OpenROM#-cli-usage
 		exit $?
 		;;
 
@@ -129,6 +132,7 @@ case $INPUTFILEEXT in
 	
 	chd )
 		chdman info -i "$INPUTFILE"
+		rom-converto info "$INPUTFILE"
 		exit $?
 		;;
 
@@ -328,11 +332,13 @@ case $INPUTFILETYPE in
 	image/* )
 		identify "$INPUTFILE"  # from ImageMagick package
 		[ $? -eq 127 ] && imconvert -identify "$INPUTFILE"  # from ImageMagick package
-		exiftool "$INPUTFILE"
 		oiiotool -v --info "$INPUTFILE"
-		#file "$INPUTFILE"
-		# detect upscaled images  https://github.com/0x09/resdet
-		resdet -v0 "$INPUTFILE" && echo "image upscaled according to resdet"
+		exiftool "$INPUTFILE"
+		c2pa "$INPUTFILE"  # https://c2pa.wiki/tools/official/
+		c2patool --info "$INPUTFILE"  # https://github.com/contentauth/c2patool
+		photocraft-cli info "$INPUTFILE"  # https://github.com/storytold/photocraft
+		vectorcraft-cli info "$INPUTFILE"  # https://github.com/storytold/vectorcraft
+		file "$INPUTFILE"
 		exit $?
 		;;
 

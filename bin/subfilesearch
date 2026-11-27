@@ -7,21 +7,49 @@ binwalk2 --verbose --extract --signature --carve "$@"  # old
 # WANTED: better magic file: --magic=/usr/share/misc/magic.mgc
 
 # https://github.com/onekey-sec/unblob
-echo "$0: unblob scan..."
-unblob --skip-extraction "$@"
+#echo "$0: unblob scan..."
+#unblob --skip-extraction "$@"
+# TODO: disable unblob.log creation
 
 # https://github.com/vstinner/hachoir
 echo "$0: hachoir-subfile scan..."
 hachoir-subfile "$@"
 
 # https://github.com/armijnhemel/binaryanalysis-ng
-bang "$@"
+#bang "$@"
 
 # https://aluigi.altervista.org/mytoolz.htm#signsrch
 echo "$0: signsrch scan..."
 signsrch -s $HOME/.local/bin/signsrch.sig "$@"
 
-# look for well-known containers
+# https://github.com/gcarmix/hexdig/
+hexdig  "$@"
+
+# look for well-known containers via https://stahlworks.com/sfk-hexfind
 #grep -aobP ".{0,16}(BMG1|NARC|MES|BMS |RTXT).{0,16}" -r
-sfk hexfind -text "/BMG1/" "/NARC/" "/MES[byte 00]/" "/BMS /" "/RTXT[byte FE][byte FF]/" -file $INPUT
-# TODO: more fomats
+#sfk hexfind -case -text "/BMG1/" "/NARC/" "/MES[byte 00]/" "/BMS /" "/RTXT[byte FE][byte FF]/" -dir .
+
+sfk hexfind -case \
+  -text \
+        "/--- DS & Nintendo Text Formats ---/" \
+        "/BMG1[byte FE][byte FF]/" \
+        "/NARC[byte FE][byte FF]/" \
+        "/RTXT[byte FE][byte FF]/" \
+        "/MES[byte 00 00 00]/" \
+        "/BMS [byte 00 00]/" \
+        "/--- Compression Archives (DS,GBA,PS1,PS2) ---/" \
+        "/LZA[byte 00]/" \
+        "/LZA[byte 01]/" \
+        "/-lh5-/" \
+        "/-lh0-/" \
+        "/[byte 10 00 00 00]/" \
+        "/[byte 11 00 00 00]/" \
+        "/--- CRI Middleware (DS,PS2,PSP) ---/" \
+        "/AFS[byte 00]/" \
+        "/CRIS/" \
+        "/CPK[byte 20]/" \
+        "/ --- Sony PS2,PSP Specific ---/" \
+        "/MIG.00.1P/" \
+        "/PKG[byte 00]/" \
+  -context=32 \
+  -dir . -file "$@"

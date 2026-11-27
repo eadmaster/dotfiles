@@ -332,9 +332,10 @@ fi
 
 if which ugrep >/dev/null 2>&1 ; then
     #alias ugrep="ugrep --pretty --dereference-files"
-    zf() { ugrep -z -l --pretty --color=never --dereference-files -g "*$@*" "" ; }  # search inside zip archives
+    zf() { ugrep -z -l --no-messages --pretty --color=never --dereference-files -g "*$@*" "" ; }  # search inside zip archives
     alias zipfind=zf
-    alias zgrep=zf
+    alias zipgrep="ugrep -z --no-messages --pretty --color=never"
+    alias zgrep=zipgrep
 fi
 
 # wildcard support for commands not having it natively. usage: repeat "cmd arg1 arg2 ..." *.ext
@@ -350,7 +351,8 @@ alias sfv="rhash -C --sfv"
 [ -f "$THIS_SCRIPT_DIR/crc32" ] || alias crc32="rhash -C --simple"
 alias ed2k="rhash -L"
 #alias mv-addcrc32="rhash --embed-crc"
-alias catalog="rhash --crc32 --sfv -r"
+alias catalog="find . -xdev"
+alias catalogwithhash="rhash --crc32 --sfv -r"
 alias blake2b32="b2sum -l32"
 
 #lock() { flock "$1" -c "echo 'Press enter to unlock'; read"; }  # moved in script
@@ -1250,9 +1252,6 @@ if which pastel >/dev/null 2>&1 ; then
     alias colorcomplement="pastel complement"
 fi
 
-#alias scite=geany
-#alias khex=okteta
-
 if which pastel >/dev/null 2>&1 ; then
 	alias psls="procs"  # https://github.com/dalance/procs
 else
@@ -1355,18 +1354,21 @@ alias groupsls="cut -d':' -f1 /etc/group | sort"  # | tr '\n' '\t'
 takeown() { sudo chown -cR $USER:$USER "$@" ; sudo chmod -cR u+X "$@" ; }
 #TODO: resetperm() { ... } #  restore default file permissions and ownership  https://unix.stackexchange.com/questions/49959/how-to-restore-default-group-user-ownership-of-all-files-under-var
 
-alias ytdl="yt-dlp -U  --embed-chapters --embed-subs --restrict-filenames"  #  --write-comments --embed-metadata  --remux-video mp4
-#alias ytformats="yt-dlp -F -U --embed-metadata  --embed-chapters --embed-subs"
-ytdlid() { yt-dlp -f $2 -U  "$1" ; }
-alias ytdlmp4="ytdl --remux-video mp4" # -f mp4
-alias videoget=ytdl
-#alias videourlget="youtube-dl --get-url" -> MOVED IN mediaurlget
-alias videourlget=mediaurlget
-#alias geturls=html2urls
-#alias getlinks=html2urls
-#alias html2links=html2urls
-alias urlsextract=html2urls
-alias yt2m3u=youtube2m3u
+if which yt-dlp >/dev/null 2>&1 ; then
+    alias ytdl="yt-dlp -U  --embed-chapters --embed-subs --restrict-filenames"  #  --write-comments --embed-metadata  --remux-video mp4
+    #alias ytformats="yt-dlp -F -U --embed-metadata  --embed-chapters --embed-subs"
+    alias ytdllowres='ytdl  -S "res:240"'
+    ytdlid() { yt-dlp -f $2 -U  "$1" ; }
+    alias ytdlmp4="ytdl --remux-video mp4" # -f mp4
+    alias videoget=ytdl
+    #alias videourlget="youtube-dl --get-url" -> MOVED IN mediaurlget
+    alias videourlget=mediaurlget
+    #alias geturls=html2urls
+    #alias getlinks=html2urls
+    #alias html2links=html2urls
+    alias urlsextract=html2urls
+    alias yt2m3u=youtube2m3u
+fi
 
 alias posix-shell=posh
 
@@ -1432,6 +1434,7 @@ if which uconv >/dev/null 2>&1 ; then
     alias hiragana2katakana='uconv -f UTF-8 -t UTF-8 -x Hiragana-Katakana'
     alias katakana2hiragana='uconv -f UTF-8 -t UTF-8 -x Katakana-Hiragana'
     alias halfwidth2fullwidth="uconv -f UTF-8 -t UTF-8 -x Halfwidth-Fullwidth"
+    alias hankaku2zenkaku=halfwidth2fullwidth
     # ...
 fi
 
@@ -1686,6 +1689,7 @@ alias camrec="record cam"
 alias screenrecord="record desktop"
 alias recskype="record skype"
 alias skyperec="record skype"
+alias skypecallrecord="record skype"
 
 alias phpinfo="php -r 'phpinfo();'"
 #OLD: alias iphp="php -a"  # MEMO: req. php compiled with readline support  https://stackoverflow.com/questions/14792842/how-does-the-interactive-php-shell-work
@@ -1880,7 +1884,7 @@ if which adb >/dev/null 2>&1 ; then
     androidshot() { TARGET="$1"; [ -z "$1" ] && TARGET="$RAMDRIVE/`date +%Y%m%S%d%H%M`.png" ; adb exec-out screencap -p > $TARGET ; echo "$0: saved $TARGET" ; }
     alias androidrecordaudio="androidtermuxshell termux-microphone-record -d"  # https://wiki.termux.com/wiki/Termux-microphone-record
     #2FIX: androidrecordscreen() { TARGET="$1"; [ -z "$1" ] && TARGET="/sdcard/Movies/`date +%Y%m%S%d%H%M`.mp4" ; adb shell screenrecord $TARGET & ; PID=$! ; read -p "$0: press ENTER to stop recording..." ; kill $PID ; sleep 3 ; adb pull $TARGET ; adb shell rm $TARGET ; }  #TODO: via piping -- source: https://adventuresinqa.com/2015/02/04/android-screen-recording-using-adb/
-    alias androidnotify="androidtermuxshell termux-notification --sound --vibrate 500 -c"  # https://wiki.termux.com/wiki/Termux-notification
+    #alias androidnotify="androidtermuxshell termux-notification --sound --vibrate 500 -c"  # https://wiki.termux.com/wiki/Termux-notification
     alias androidsay="androidtermuxshell termux-tts-speak"  # https://wiki.termux.com/wiki/Termux-notification
     #alias androidservicesls="adb shell service list"
     alias androidsensorsls="adb shell getevent -il ; adb shell dumpsys sensorservice"  # TODO: reduce output verbosity
@@ -1921,13 +1925,19 @@ if which adb >/dev/null 2>&1 ; then
     #TODO: alias eject="sm unmount public:??? |vdc volume unmount"  # unmount usb pendrive
 fi
 
+# kde aliases
+alias kderestart="systemctl --user restart plasma-plasmashell.service"
+
 # kdeconnect aliases
 if which kdeconnect-cli >/dev/null 2>&1 ; then
 	alias kdeconnectls="kdeconnect-cli --list-available"
 	alias androidnotificationsls="kdeconnect-cli --list-notifications"
+	alias androidnotify="kdeconnect-cli --ping-msg "
 	alias androidshare="kdeconnect-cli  --share"
 	alias androidsend=androidshare
+	alias androidput=androidshare
 	alias androidring="kdeconnect-cli --ring"
+	alias phonering=androidring
 	alias androidcamerasnap="kdeconnect-cli --photo /r/androidcamerasnap.jpg"
 	#alias android...="kdeconnect-cli  --execute-command "
 fi
@@ -2307,6 +2317,7 @@ if which git >/dev/null 2>&1 ; then
     alias gitsquashall='git reset $(git commit-tree "HEAD^{tree}" -m "Squashed all")'
     #alias gitrevert="git restore"
     gitrecursiveadd() { find . -name "$@" -print0 | xargs -0 git add ; }  # https://stackoverflow.com/questions/2855140/recursively-add-files-by-pattern
+    alias gitdeletedfiles="git log --diff-filter=D --summary | grep Delete"
 fi
 
 # pandoc aliases

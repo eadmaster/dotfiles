@@ -44,7 +44,8 @@ SONGS_BASE_PATH=$XDG_MUSIC_DIR
 #[ "$(hostname)" = "BOSS2" ] && SONGS_BASE_PATH=$PENDRIVE/Documents/mus
 
 #SOURCE_SONGS_PLAYLIST=$PENDRIVE/Documents/fav/songs_gdrive.m3u
-SOURCE_SONGS_PLAYLIST=$PENDRIVE/Documents/fav/songs_onedrive.m3u
+#SOURCE_SONGS_PLAYLIST=$PENDRIVE/Documents/fav/songs_onedrive.m3u
+SOURCE_SONGS_PLAYLIST=$PENDRIVE/Documents/fav/songs_*.m3u
 
 TEMP_PLAYLIST_FILE=$TMPDIR/.$$.m3u
 
@@ -74,7 +75,7 @@ if [ "$1" = "random" ] || [ "$1" = "shuffle" ]; then
 	#find "$SONGS_BASE_PATH" -iname "*.mp3" -printf '#EXTINF:-1,%P\n%p\n' | sed 's/^#EXTINF/\x00/g' | shuf -z | sed ' s/\x00/#EXTINF/g' | head -n-1  >> $TEMP_PLAYLIST_FILE
 	#[ $? -ne 0 ] && 
 	printf "#EXTINF" >> $TEMP_PLAYLIST_FILE
-	sed 's/^#EXTINF/\x00/g' "$SOURCE_SONGS_PLAYLIST" | shuf -z | sed ' s/\x00/#EXTINF/g' | head -n-1  >> $TEMP_PLAYLIST_FILE
+	cat $SOURCE_SONGS_PLAYLIST | sed 's/^#EXTINF/\x00/g' | shuf -z | sed 's/\x00/#EXTINF/g' | head -n-1 >> $TEMP_PLAYLIST_FILE
 	play_or_enqueue  $TEMP_PLAYLIST_FILE
 	exit $?
 elif [ "$1" = "radio" ] && [ -z "$2" ] ; then
@@ -95,9 +96,9 @@ fi
 #find "$SONGS_BASE_PATH" -iname "*${QUERY}*.mp3" -printf '#EXTINF:-1,%P\n%p\n'  >> $TEMP_PLAYLIST_FILE
 #[ $? -ne 0 ] && 
 # fuzzy match, incl. common mispellings
-ugrep --no-group-separator  -A1 -w -i "$QUERY" "$SOURCE_SONGS_PLAYLIST"  >> $TEMP_PLAYLIST_FILE  # -Z2
+ugrep --no-filename --no-group-separator  -A1 -w -i "$QUERY" $SOURCE_SONGS_PLAYLIST  >> $TEMP_PLAYLIST_FILE  # -Z2
 #[ $? -eq 127 ] && tre-agrep -B -E4 -D1 -d"#EXTINF:-1," -i "$QUERY" "$SOURCE_SONGS_PLAYLIST" >> $TEMP_PLAYLIST_FILE
-[ $? -eq 127 ] && grep -A1 -w -i "$QUERY" "$SOURCE_SONGS_PLAYLIST" >> $TEMP_PLAYLIST_FILE
+[ $? -eq 127 ] && grep -A1 -w -i "$QUERY" $SOURCE_SONGS_PLAYLIST >> $TEMP_PLAYLIST_FILE
 
 # NO? ALTERNATIVE: retrieve songs id from: rclone lsjson "gdrive:backup/MP3_player" --include "*Abenobashi*.mp3" ->  append https://docs.google.com/uc...
 

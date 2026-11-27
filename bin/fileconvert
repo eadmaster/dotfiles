@@ -114,7 +114,15 @@ elif [ "$INPUTFILEEXT" = "json" ] && [ "$OUTPUTFILEEXT" = "db" ] ; then
 	sqlite-utils insert "$OUTPUTFILE" "$INPUTFILENAME" "$INPUTFILE"
 	# TODO: more alternatives
 	exit $?
-	
+
+# gps formats
+elif [ "$INPUTFILEEXT" = "pbf" ] && [ "$OUTPUTFILEEXT" = "geojson" ] ; then
+	osmium export "$INPUTFILE" --output-format=geojson -o "$OUTPUTFILE"
+	exit $?
+elif [ "$INPUTFILEEXT" = "pbf" ] && [ "$OUTPUTFILEEXT" = "kml" ] ; then
+	ogr2ogr -f KML "$OUTPUTFILE" "$INPUTFILE"  # MEMO: only works for single-layer
+	exit $?
+
 # BSD DBM DATABASE FILES
 #elif [ "$INPUTFILEEXT" = "db" ] && [ "$OUTPUTFILEEXT" = "sql"] ; then   
 #	db_sql "$INPUTFILE" -f "$OUTPUTFILE"
@@ -177,10 +185,17 @@ elif [ "$OUTPUTFILEEXT" = "chd" ] ; then
 elif [ "$INPUTFILEEXT" = "iso" ] && [ "$OUTPUTFILEEXT" = "cso" ] ; then
 	# PSP iso compressor https://github.com/unknownbrackets/maxcso
 	maxcso "$INPUTFILE" -o "$OUTPUTFILE"
+	[ $? -eq 0 ] && exit 0
+	rom-converto cso compress "$INPUTFILE" "$OUTPUTFILE"
 	exit $?
 elif [ "$INPUTFILEEXT" = "cso" ] && [ "$OUTPUTFILEEXT" = "iso" ] ; then
 	maxcso --decompress "$INPUTFILE" -o "$OUTPUTFILE"
+	[ $? -eq 0 ] && exit 0
+	rom-converto cso decompress "$INPUTFILE" "$OUTPUTFILE"
 	exit $?
+
+# TODO: Wii/NGC compressed formats with:
+# https://github.com/encounter/nod
 
 # TODO: datfiles conversion
 #elif [ "$INPUTFILEEXT" = "dat" ] && [ "$OUTPUTFILEEXT" = "xml" ] ; then
@@ -314,6 +329,10 @@ case $INPUTFILETYPE in
 		oiiotool -v -i "$INPUTFILE" -o "$OUTPUTFILE"
 		_ES=$? ; [ $_ES -ne 127 ] && exit $_ES
 		ffmpeg -i "$INPUTFILE" "$OUTPUTFILE"
+		_ES=$? ; [ $_ES -ne 127 ] && exit $_ES
+		photocraft-cli convert "$INPUTFILE" "$OUTPUTFILE"
+		_ES=$? ; [ $_ES -ne 127 ] && exit $_ES
+		vectorcraft-cli convert "$INPUTFILE" "$OUTPUTFILE"
 		_ES=$? ; [ $_ES -ne 127 ] && exit $_ES
 		# TODO: iconvert, oiiotool ... (from openimageio-tools)
 		# TODO: gmic    https://github.com/dtschump/gmic/
