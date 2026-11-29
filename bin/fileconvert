@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # A unified wrapper for multiple file format converters
 # update from https://github.com/eadmaster/dotfiles/blob/main/bin/fileconvert
@@ -180,7 +180,7 @@ elif [ "$OUTPUTFILEEXT" = "smc" ] ; then
 # TODO: n64, z64...
 elif [ "$OUTPUTFILEEXT" = "chd" ] ; then
 	chdman createcd -i "$INPUTFILE" -o "$OUTPUTFILE"
-	# TODO: mono $HOME/opt/BizHawk/DiscoHawk.exe
+	# rom-converto chd ...
 	exit $?
 elif [ "$INPUTFILEEXT" = "iso" ] && [ "$OUTPUTFILEEXT" = "cso" ] ; then
 	# PSP iso compressor https://github.com/unknownbrackets/maxcso
@@ -193,9 +193,42 @@ elif [ "$INPUTFILEEXT" = "cso" ] && [ "$OUTPUTFILEEXT" = "iso" ] ; then
 	[ $? -eq 0 ] && exit 0
 	rom-converto cso decompress "$INPUTFILE" "$OUTPUTFILE"
 	exit $?
+elif [ "$INPUTFILEEXT" = "nsz" ] && [ "$OUTPUTFILEEXT" = "nsp" ] ; then
+	# NSW ISO decompressor
+	rom-converto nx decompress "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+	exit $?
+elif [ "$INPUTFILEEXT" = "xcz" ] && [ "$OUTPUTFILEEXT" = "xci" ] ; then
+	rom-converto nx decompress "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+	exit $?
+elif [ "$OUTPUTFILEEXT" = "z3ds" ] || [ "$OUTPUTFILEEXT" = "zcci" ]; then
+	# 3DS ROM compressor
+	rom-converto ctr compress "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+	exit $?
+elif [ "$INPUTFILEEXT" = "cia" ] || [ "$OUTPUTFILEEXT" = "cia" ] ; then
+	#  Convert between CIA and CCI/3DS formats
+	rom-converto ctr convert "$INPUTFILE"  -o  "$OUTPUTFILE"
+	exit $?
+elif [ "$INPUTFILEEXT" = "iso" ] && [ "$OUTPUTFILEEXT" = "god" ] ; then
+	# XB360 GOD converter
+	rom-converto xenon convert "$INPUTFILE" -o  "$OUTPUTFILE"
+	exit $?
+elif [ "$INPUTFILEEXT" = "iso" ] && [ "$OUTPUTFILEEXT" = "rvz" ] ; then
+	# GC RVZ converter
+	rom-converto dol compresss "$INPUTFILE" -o  "$OUTPUTFILE"
+	exit $?
+elif [ "$INPUTFILEEXT" = "rvz" ] && [ "$OUTPUTFILEEXT" = "iso" ] ; then
+	rom-converto dol decompress "$INPUTFILE" -o  "$OUTPUTFILE"
+	exit $?
+elif [ "$INPUTFILEEXT" = "wbfs" ] && [ "$OUTPUTFILEEXT" = "iso" ] ; then
+	rom-converto rvl decompress "$INPUTFILE" -o  "$OUTPUTFILE"
+	exit $?
+elif [ "$INPUTFILEEXT" = "wia" ] && [ "$OUTPUTFILEEXT" = "iso" ] ; then
+	rom-converto rvl decompress "$INPUTFILE" -o  "$OUTPUTFILE"
+	exit $?
+elif [ "$INPUTFILEEXT" = "gcz" ] && [ "$OUTPUTFILEEXT" = "iso" ] ; then
+	rom-converto rvl decompress "$INPUTFILE" -o  "$OUTPUTFILE"
+	exit $?
 
-# TODO: Wii/NGC compressed formats with:
-# https://github.com/encounter/nod
 
 # TODO: datfiles conversion
 #elif [ "$INPUTFILEEXT" = "dat" ] && [ "$OUTPUTFILEEXT" = "xml" ] ; then

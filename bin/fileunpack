@@ -365,7 +365,29 @@ case "$INPUTFILEEXT" in
 		exit $?
 		;;
 		
-	# TODO: nsp
+	nsp|xci )
+		# https://github.com/DevYukine/rom-converto/issues/39
+		rom-converto nx extract "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+		exit $?
+		;;
+		
+	xiso )
+		# https://github.com/DevYukine/rom-converto/
+		rom-converto xbox extract "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+		exit $?
+		;;
+
+	god )  # xb360 image format
+		# https://github.com/DevYukine/rom-converto/
+		rom-converto xenon extract "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+		exit $?
+		;;
+		
+	pkg )  # psvita image format
+		# https://github.com/DevYukine/rom-converto/
+		rom-converto vita extract "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+		exit $?
+		;;
 	
 esac
 

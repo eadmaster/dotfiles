@@ -1944,8 +1944,11 @@ fi
 
 if which scrcpy >/dev/null 2>&1 ; then
     alias androidremotecontrol="scrcpy &"
-	#TODO: alias androidcamerabridgeset="scrcpy --video-source=camera --no-audio --camera-facing=front --v4l2-sink=/dev/video0"
-	# https://adityatelange.in/blog/android-phone-webcam-linux/
+    alias androidcamerabridgeinit="scrcpy --video-source=camera --v4l2-sink=/dev/video2 --no-audio-playback --no-video-playback"  # --camera-facing=front  https://github.com/Genymobile/scrcpy/blob/master/doc/camera.md
+fi
+
+if which PhoneBoxAgent >/dev/null 2>&1 ; then
+    alias androidremotesysmon=PhoneBoxAgent  # https://github.com/ersinkoc/phonebox
 fi
 
 alias androidmount="mkdir /tmp/adb ; sudo umount /tmp/adb ; adbfs /tmp/adb -o hard_remove,umask=000" # from fuse-adbfs | https://github.com/spion/adbfs-rootless
