@@ -200,7 +200,7 @@ elif [ "$INPUTFILEEXT" = "nsz" ] && [ "$OUTPUTFILEEXT" = "nsp" ] ; then
 elif [ "$INPUTFILEEXT" = "xcz" ] && [ "$OUTPUTFILEEXT" = "xci" ] ; then
 	rom-converto nx decompress "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
 	exit $?
-elif [ "$OUTPUTFILEEXT" = "z3ds" ] || [ "$OUTPUTFILEEXT" = "zcci" ]; then
+elif [ "$OUTPUTFILEEXT" = "z3ds" ] || [ "$OUTPUTFILEEXT" = "3dsz" ] || [ "$OUTPUTFILEEXT" = "zcci" ]; then
 	# 3DS ROM compressor
 	rom-converto ctr compress "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
 	exit $?

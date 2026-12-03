@@ -1,0 +1,58 @@
+#!/bin/bash
+
+PORT_USED=8765
+USED_BROWSER_FALLBACK=0
+
+# check free ports
+if fuser $PORT_USED/tcp ; then
+    echo "$0: port $PORT_USED is in use, make sure it is not already started..."
+    exit 1
+fi
+
+androidunlock
+
+# start service https://github.com/ersinkoc/phonebox
+nohup PhoneBoxAgent >/dev/null 2>&1  &  # disable nohup.out creation
+echo "$(basename $0): server started on http://localhost:$PORT_USED/"
+
+# increase brightness
+adb shell settings put system screen_brightness 150
+
+# Disable auto rotation
+adb shell content insert --uri content://settings/system --bind name:s:accelerometer_rotation --bind value:i:0
+# set forced landscape mode
+adb shell content insert --uri content://settings/system --bind name:s:user_rotation --bind value:i:1
+
+sleep 3
+
+# open app; if unavailable/failed, forward port and open panel URL in Android browser
+#MONKEY_OUT=$(adb shell monkey -p "$PACKAGE_NAME" -c android.intent.category.LAUNCHER 1 2>&1)
+MONKEY_RC=1
+if [ "$MONKEY_RC" -ne 0 ] || echo "$MONKEY_OUT" | grep -qE "No activities found|monkey aborted|Error:"; then
+    echo "$(basename "$0"): failed to launch $PACKAGE_NAME, falling back to browser mode..."
+    USED_BROWSER_FALLBACK=1
+    adb reverse "tcp:$PORT_USED" "tcp:$PORT_USED"
+    adb shell settings put global policy_control immersive.full=*  # hide both Status and Navigation bars  https://xdaforums.com/t/full-immersive-mode.3936671/
+    adb shell am start -a android.intent.action.VIEW -d "http://127.0.0.1:${PORT_USED}/panel/"
+fi
+
+echo "$(basename $0): press ENTER to quit"
+read
+
+# close the browser tab with the back button  https://stackoverflow.com/questions/57631090/send-ctrl-t-over-adb-using-sendevent-or-input-keyevent
+adb shell input keyevent KEYCODE_BACK
+
+if [ "$USED_BROWSER_FALLBACK" -eq 1 ]; then
+    adb forward --remove tcp:$PORT_USED
+    adb shell settings put global policy_control null >/dev/null 2>&1
+    adb reverse --remove "tcp:$PORT_USED" >/dev/null 2>&1
+fi
+
+# kill pc server
+killall -v  PhoneBoxAgent
+
+# restore low brightness
+adb shell settings put system screen_brightness 0
+
+# lock again
+adb shell input keyevent 26

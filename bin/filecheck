@@ -102,6 +102,7 @@ case "$INPUTFILEEXT" in
 	
 	smc|sfc|fig|gb|gbc|gba|nds|n64|z64|smd|gen|32x|pce|nes|fds|sms|gg|ws|wsc|jag|ngp|ngc|vb )  # md|
 		ucon64 "$INPUTFILE"
+		rom-converto dat verify "$INPUTFILE"  # https://github.com/DevYukine/rom-converto/blob/main/docs/cli.md#dat
 		exit $?
 		;;
 
@@ -199,13 +200,20 @@ case "$INPUTFILETYPE" in
 	image* )
 		echo "$(basename $0) info: check if upscaled..."
 		# using resdet  https://github.com/0x09/resdet
-		resdet "$INPUTFILE"
-		echo "$(basename $0) info: if no error is shown then probably the file is fine" >&2
+		# detect upscaled images  https://github.com/0x09/resdet
+		resdet -v0 "$INPUTFILE" && echo "image upscaled according to resdet"
+		
+		echo "$(basename $0) info: check signatures..."
+		# using c2pa  https://c2pa.wiki/tools/official/#command-line-tools
+		c2pa verify "$INPUTFILE"
+		
+		echo "$(basename $0) info: check decoding errors..."
 		identify -verbose -regard-warnings "$INPUTFILE" > /dev/null
 		_ES=$? ; [ $_ES -ne 127 ] && exit $_ES
 		imconvert "$INPUTFILE" /dev/null
 		_ES=$? ; [ $_ES -ne 127 ] && exit $_ES
 		ffmpeg -hide_banner -v error -i "$INPUTFILE" -f null -
+		echo "$(basename $0) info: if no error is shown then probably the file is fine" >&2
 		exit $?
 		;;
 	

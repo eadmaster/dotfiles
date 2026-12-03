@@ -1,5 +1,13 @@
 #!/bin/sh
 
+# use ripgrep-all if installed https://github.com/phiresky/ripgrep-all
+if which rga >/dev/null 2>&1 ; then
+    rga --rga-no-cache "$@"
+    exit $?
+fi
+
+# else
+
 if [ -z "$1" ] || [ "$1" = "-h" ] || [ "$1" = "--help" ] || [ -f "$1" ]; then
 	echo "usage: $(basename $0) PATTERN FILE [FILE]..."
 	echo

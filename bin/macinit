@@ -191,7 +191,8 @@ fi
 alias grepliteral="grep -F"
 #alias agrep=ugrep  # conflicts
 #alias pdfgrep=filegrep
-#alias anygrep=filegrep
+alias anygrep=filegrep
+alias grepany=filegrep
 
 alias fileappend=filecat
 #alias anycat=filecat
@@ -1252,14 +1253,16 @@ if which pastel >/dev/null 2>&1 ; then
     alias colorcomplement="pastel complement"
 fi
 
-if which pastel >/dev/null 2>&1 ; then
-	alias psls="procs"  # https://github.com/dalance/procs
-else
-	alias psls="ps -n"  #"ps -Alf"
-fi
+# procs aliases https://github.com/dalance/procs
+#if which procs >/dev/null 2>&1 ; then
+#	#alias psls="procs"  
+#	alias pstree="procs --tree"
+#else
+#	alias procs="ps -n"  #"ps -Alf"
+#fi
+#alias pls=psls
+#alias psl=psls
 
-alias pls=psls
-alias psl=psls
 alias psi=psinfo
 #alias pss=pssuspend
 #alias psr=psresume
@@ -1277,6 +1280,8 @@ alias detach=psdetach
 pscount() { pgrep -c "$@" || ps -C "$@" --no-headers | wc -l ; }  # https://stackoverflow.com/questions/3058137/finding-process-count-in-linux-via-command-line
 killjobs() { kill -9  $(jobs -p) ; }
 #killchilds() { kill -- -$$ ; }  # 
+#alias isrunning=pgrep
+isrunning() { pgrep -af "$@" && echo "--- Running ---" || { echo "Not running: $*"; return 1; }; }
 
 alias memdump=gcore
 
@@ -1947,10 +1952,6 @@ if which scrcpy >/dev/null 2>&1 ; then
     alias androidcamerabridgeinit="scrcpy --video-source=camera --v4l2-sink=/dev/video2 --no-audio-playback --no-video-playback"  # --camera-facing=front  https://github.com/Genymobile/scrcpy/blob/master/doc/camera.md
 fi
 
-if which PhoneBoxAgent >/dev/null 2>&1 ; then
-    alias androidremotesysmon=PhoneBoxAgent  # https://github.com/ersinkoc/phonebox
-fi
-
 alias androidmount="mkdir /tmp/adb ; sudo umount /tmp/adb ; adbfs /tmp/adb -o hard_remove,umask=000" # from fuse-adbfs | https://github.com/spion/adbfs-rootless
 # TODO: setadbmount -> adbfs /tmp/adb
 #alias androidmount="rclone mount adb: ..." # WIP: https://github.com/rclone/rclone/issues/2956
@@ -2222,17 +2223,19 @@ fi
 #alias g="grep -I -n --exclude \*.min.js --color=always --devices=skip"
 
 if which rg >/dev/null 2>&1 ; then
-    alias rg="rg --no-messages --no-follow  --max-columns 1000 --no-binary --no-ignore --hidden --ignore-case --fixed-strings"
+    alias rg="rg --no-messages --no-follow  --max-columns 500 --no-binary --no-ignore --hidden --ignore-case --fixed-strings"
     #  --follow
     # --search-zip
     # --glob '!*.min.*'"  # exclude minified code
     # ... https://github.com/BurntSushi/ripgrep/
+    alias grepall="rg --hidden --max-depth 1 --no-messages --no-binary --no-ignore --no-follow  --max-columns 500 --ignore-case --fixed-strings"
 else
     # rg not found, provide an alternative:
     #rg() { grep -r -I -n -H  --exclude \*.min.js --color=always "$@" | cut -c 1-400 ; }
     alias rg="grep -r -I -n -H  --exclude \*.min.js --color=always"
+    grepall() { (shopt -s dotglob nullglob; grep -Is "$@" *); }  # grep incl. hidden filess
 fi
-alias rga="rga --rga-no-cache"
+
 alias ack=rg
 #alias ag=rg
 #alias ripgrep=rg
@@ -2580,14 +2583,14 @@ if which fzf >/dev/null 2>&1 ; then
 	#alias fzfind="fzf --no-sort --no-extended -f"
 	
 	# cdf - cd into the directory of the selected file
-	cdf() {
-	   local file
-	   local dir
-	   file=$(fzf +m -q "$1") && dir=$(dirname "$file") && cd "$dir"
-	}
+	#cdf() {
+	#   local file
+	#   local dir
+	#   file=$(fzf +m -q "$1") && dir=$(dirname "$file") && cd "$dir"
+	#}
 
 	# fh - repeat history
-	fh() {
+	fhistory() {
 	  print -z $( ([ -n "$ZSH_NAME" ] && fc -l 1 || history) | fzf +s --tac | sed -E 's/ *[0-9]*\*? *//' | sed -E 's/\\/\\\\/g')
 	}
 
@@ -2605,6 +2608,16 @@ if which fzf >/dev/null 2>&1 ; then
 			echo $pid | xargs kill -${1:-9}
 		fi  
 	}
+	
+	# fps - list processes
+	fps() {
+	      ps -eo pid,user,%cpu,%mem,comm --sort=-%cpu | fzf \
+		--header-lines=1 \
+		--query="$*" \
+		--preview='ps -fp {1} -o pid,ppid,user,%cpu,%mem,etime,cmd' \
+		--preview-window='down:4:wrap'
+	}
+	alias psall=fps
 fi
 
 alias uptimepretty="uptime -p || date -u -d @$(cat /proc/uptime | cut -f1 -d' ') +'%T'"  # https://unix.stackexchange.com/questions/34017/convert-linux-sysuptime-to-well-format-date/774374#774374
