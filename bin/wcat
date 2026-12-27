@@ -22,7 +22,7 @@ fi
 curl-impersonate-chrome "$@" #| html2text
 _ES=$? ; [ $_ES -ne 127 ] && exit $_ES
 
-curl -s -H "Accept: text/javascript, text/html, application/xml, */*" "$@" #| html2text
+curl -L -s -H "Accept: text/javascript, text/html, application/xml, */*" "$@" #| html2text
 #curl -m5 -s -L -A "Firefox" "$@"
 _ES=$? ; [ $_ES -ne 127 ] && exit $_ES
 

@@ -506,8 +506,11 @@ case "$1" in
 		# ... https://github.com/AppImageCommunity/awesome-appimage#appimage-discovery
 		
 		echo "$0: static builds:"
-		curl --fail --head --silent --output /dev/null "https://github.com/pkgforge/soarpkgs/tree/main/packages/${PACKAGE_NAME}"
-		[ $? -eq 0 ] && echo "$0: FOUND https://github.com/pkgforge/soarpkgs/tree/main/packages/${PACKAGE_NAME}"
+		soar search "$PACKAGE_NAME"
+		if [ $? -eq 127 ]; then
+			curl --fail --head --silent --output /dev/null "https://github.com/pkgforge/soarpkgs/tree/main/packages/${PACKAGE_NAME}"
+			[ $? -eq 0 ] && echo "$0: FOUND https://github.com/pkgforge/soarpkgs/tree/main/packages/${PACKAGE_NAME}"
+		fi
 		
 		echo "$0: Meta Package Manager:"
 		mpm search --exact "$PACKAGE_NAME"

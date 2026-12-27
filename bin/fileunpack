@@ -26,7 +26,7 @@ if [ ! -f "$INPUTFILE" ]; then
 	exit 1
 fi
 
-INPUTFILEFULLPATH="$(realpath $INPUTFILE)"
+INPUTFILEFULLPATH="$(realpath "$INPUTFILE")"
 INPUTFILEEXT=$( echo -n "$INPUTFILE" | rev | cut -d'.' -f1 | rev )
 INPUTFILEEXT=$( echo -n $INPUTFILEEXT | tr '[A-Z]' '[a-z]' ) # force lowercase extension
 INPUTFILENAME="`basename \"$INPUTFILE\" | rev | cut -d'.' -f2- | rev`"
@@ -197,14 +197,8 @@ case "$INPUTFILEEXT" in
 	
 	d64|adf|dsk|dim|hdf|xdf|fdi|hdi|nib|d77|d88|hdm )  # vintage computer disk images
 		#  https://github.com/aaru-dps/Aaru
-		rm "$OUTPUTDIR"  # Will abort if it exists
+		#rm "$OUTPUTDIR"  # Will abort if it exists
 		aaru filesystem extract "$INPUTFILE" "${OUTPUTDIR}_new"
-		exit $?
-		;;
-
-	# TODO:
-	wad )
-		#quickbms $HOME/quickbms/scripts/doom_wad.bms "$INPUTFILE" "$OUTPUTDIR"
 		exit $?
 		;;
 		
@@ -357,6 +351,9 @@ case "$INPUTFILEEXT" in
 		;;
 	
 	wad )
+		# TODO: detect doom wads vs wiiware
+		#quickbms $HOME/quickbms/scripts/doom_wad.bms "$INPUTFILE" "$OUTPUTDIR"
+
 		# https://github.com/NinjaCheetah/WiiPy
 		wiipy wad unpack "$INPUTFILE" "$OUTPUTDIR"
 		[ $? -eq 0 ] && exit 0
@@ -367,25 +364,25 @@ case "$INPUTFILEEXT" in
 		
 	nsp|xci )
 		# https://github.com/DevYukine/rom-converto/issues/39
-		rom-converto nx extract "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+		rom-converto nx extract "$INPUTFILE" --output-dir "$OUTPUTDIR"
 		exit $?
 		;;
 		
 	xiso )
 		# https://github.com/DevYukine/rom-converto/
-		rom-converto xbox extract "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+		rom-converto xbox extract "$INPUTFILE" --output-dir "$OUTPUTDIR"
 		exit $?
 		;;
 
 	god )  # xb360 image format
 		# https://github.com/DevYukine/rom-converto/
-		rom-converto xenon extract "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+		rom-converto xenon extract "$INPUTFILE" --output-dir "$OUTPUTDIR"
 		exit $?
 		;;
 		
 	pkg )  # psvita image format
 		# https://github.com/DevYukine/rom-converto/
-		rom-converto vita extract "$INPUTFILE" --output-dir "$OUTPUTFILEDIR"
+		rom-converto vita extract "$INPUTFILE" --output-dir "$OUTPUTDIR"
 		exit $?
 		;;
 	

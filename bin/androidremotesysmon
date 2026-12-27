@@ -1,7 +1,13 @@
 #!/bin/bash
 
+if [ "$ANDROID_ROOT" ]; then
+    exit 1
+fi
+
 PORT_USED=8765
+PACKAGE_NAME="net.oxog.phonebox.deskpanel"
 USED_BROWSER_FALLBACK=0
+USED_USB_DEVICE=1
 
 # check free ports
 if fuser $PORT_USED/tcp ; then
@@ -9,50 +15,79 @@ if fuser $PORT_USED/tcp ; then
     exit 1
 fi
 
-androidunlock
-
 # start service https://github.com/ersinkoc/phonebox
 nohup PhoneBoxAgent >/dev/null 2>&1  &  # disable nohup.out creation
 echo "$(basename $0): server started on http://localhost:$PORT_USED/"
 
-# increase brightness
-adb shell settings put system screen_brightness 150
+sleep 2
+    
+if ! adb devices -l | awk 'NR>1 && NF>0 {found=1; exit} END {exit !found}'; then
 
-# Disable auto rotation
-adb shell content insert --uri content://settings/system --bind name:s:accelerometer_rotation --bind value:i:0
-# set forced landscape mode
-adb shell content insert --uri content://settings/system --bind name:s:user_rotation --bind value:i:1
+    USED_USB_DEVICE=0
+    echo "$(basename "$0"): no ADB devices detected, starting PhoneBoxAgent and opening URL via KDE Connect..."
+    kdeconnect-cli --unlock
+    #kdeconnect-cli --share "https://$(ipget):$PORT_USED/panel/"  # not connectable remotely
+    # auto-open the app
+    kdeconnect-cli --share "phonebox://pair"  # user must touch the notification to open the app
+    
+else
 
-sleep 3
+    # USB-connected device found
+    androidunlock
 
-# open app; if unavailable/failed, forward port and open panel URL in Android browser
-#MONKEY_OUT=$(adb shell monkey -p "$PACKAGE_NAME" -c android.intent.category.LAUNCHER 1 2>&1)
-MONKEY_RC=1
-if [ "$MONKEY_RC" -ne 0 ] || echo "$MONKEY_OUT" | grep -qE "No activities found|monkey aborted|Error:"; then
-    echo "$(basename "$0"): failed to launch $PACKAGE_NAME, falling back to browser mode..."
-    USED_BROWSER_FALLBACK=1
-    adb reverse "tcp:$PORT_USED" "tcp:$PORT_USED"
-    adb shell settings put global policy_control immersive.full=*  # hide both Status and Navigation bars  https://xdaforums.com/t/full-immersive-mode.3936671/
-    adb shell am start -a android.intent.action.VIEW -d "http://127.0.0.1:${PORT_USED}/panel/"
+    # increase brightness
+    adb shell settings put system screen_brightness 150
+
+    # Disable auto rotation
+    adb shell content insert --uri content://settings/system --bind name:s:accelerometer_rotation --bind value:i:0
+    # set forced landscape mode
+    adb shell content insert --uri content://settings/system --bind name:s:user_rotation --bind value:i:1
+
+    sleep 3
+
+    # open app; if unavailable/failed, forward port and open panel URL in Android browser
+    MONKEY_OUT=$(adb shell monkey -p "$PACKAGE_NAME" -c android.intent.category.LAUNCHER 1 2>&1)
+    MONKEY_RC=$?
+    if [ "$MONKEY_RC" -ne 0 ] || echo "$MONKEY_OUT" | grep -qE "No activities found|monkey aborted|Error:"; then
+        echo "$(basename "$0"): failed to launch $PACKAGE_NAME, falling back to browser mode..."
+        USED_BROWSER_FALLBACK=1
+        adb reverse "tcp:$PORT_USED" "tcp:$PORT_USED"
+        adb shell settings put global policy_control immersive.full=*  # hide both Status and Navigation bars  https://xdaforums.com/t/full-immersive-mode.3936671/
+        adb shell am start -a android.intent.action.VIEW -d "http://127.0.0.1:${PORT_USED}/panel/"
+    fi
+
+
 fi
 
 echo "$(basename $0): press ENTER to quit"
 read
 
-# close the browser tab with the back button  https://stackoverflow.com/questions/57631090/send-ctrl-t-over-adb-using-sendevent-or-input-keyevent
-adb shell input keyevent KEYCODE_BACK
-
-if [ "$USED_BROWSER_FALLBACK" -eq 1 ]; then
-    adb forward --remove tcp:$PORT_USED
-    adb shell settings put global policy_control null >/dev/null 2>&1
-    adb reverse --remove "tcp:$PORT_USED" >/dev/null 2>&1
-fi
-
 # kill pc server
 killall -v  PhoneBoxAgent
 
-# restore low brightness
-adb shell settings put system screen_brightness 0
 
-# lock again
-adb shell input keyevent 26
+if [ "$USED_USB_DEVICE" -eq 0 ]; then
+
+    # TODO: quit the app
+    kdeconnect-cli --lock
+    
+else
+
+    # USB-connected device found
+    
+    # close the browser tab with the back button  https://stackoverflow.com/questions/57631090/send-ctrl-t-over-adb-using-sendevent-or-input-keyevent
+    adb shell input keyevent KEYCODE_BACK
+
+    if [ "$USED_BROWSER_FALLBACK" -eq 1 ]; then
+        adb forward --remove tcp:$PORT_USED
+        adb shell settings put global policy_control null >/dev/null 2>&1
+        adb reverse --remove "tcp:$PORT_USED" >/dev/null 2>&1
+    fi
+
+    # restore low brightness
+    adb shell settings put system screen_brightness 0
+
+    # lock again
+    adb shell input keyevent 26
+fi
+

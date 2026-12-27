@@ -790,20 +790,95 @@ alias epoch2local=epochtime2human
 #alias strtoupper=tr '[a-z]' '[A-Z]'  -> MOVED in script
 alias rand='echo $RANDOM'
 
-# python-like commands
+# python-like commands (pipe-able)
 alias print=printf  # CONFLICTS WITH "print" command
-alias len=strlen
+alias len=strlen  # moved in a script
 #alias size=strlen  # conflicts
 #alias type="file -i"  # CONFLICTS WITH "type" builtin
 alias upper=strtoupper
 alias uppercase=strtoupper
 alias lower=strtolower
 alias lowercase=strtolower
+alias title=strtitle.sed
+alias capwords=strtitle.sed
+alias capitalize="sed -E 's/^(.)/\U\1/; s/(.)(.*)/\1\L\2/'"
+alias swapcase="tr '[:upper:][:lower:]' '[:lower:][:upper:]'"
+alias lstrip="awk '{sub(/^[[:space:]]+/, \"\"); print}'"
+alias rstrip="awk '{sub(/[[:space:]]+$/, \"\"); print}'"
+alias strstrip="awk '{gsub(/^[[:space:]]+|[[:space:]]+$/, \"\"); print}'"
+findindex()  { awk -v s="$1" 'BEGIN{RS="\0"}{i=index($0,s);print(i?i-1:-1)}'; }
+#findindex() { grep -F -boa -- "$1" | head -n1 | cut -d: -f1; }
+alias index=findindex
+count() { grep -F -o -- "$1" | wc -l; }
+if which sd >/dev/null 2>&1 ; then 
+    alias replace=sd
+else
+    replace() { sed "s/$1/$2/g"; }
+    #replace() { awk -v a="$1" -v b="$2" '{gsub(a, b); print}'; }
+fi
+alias abs="awk '{print (\$1 < 0 ? -\$1 : \$1)}'"
+pow() { awk -v x="$1" -v y="$2" 'BEGIN { print x^y }'; }
+min() { tr -s '[:space:]' '\n' | sed '/^$/d' | sort -n | head -n1; }
+max() { tr -s '[:space:]' '\n' | sed '/^$/d' | sort -n | tail -n1; }
+sum() { awk -v s="${1:-0}" '{for(i=1;i<=NF;i++)s+=$i}END{print s}'; }
+#int()   { awk 'NF{print int($1)}'; }
+round() { awk 'NF{print($1>=0?int($1+0.5):int($1-0.5))}'; }
+alias sqrt="awk '{print sqrt(\$1)}'"
+#alias exp="awk '{print exp(\$1)}'"
+#alias math-log="awk '{print log(\$1)}'"
+#alias math-log10="awk '{print log(\$1)/log(10)}'"
+alias math-floor="awk '{x=\$1; i=int(x); print (x<i ? i-1 : i)}'"
+alias math-ceil="awk '{x=\$1; i=int(x); print (x>i ? i+1 : i)}'"
+#alias timestamp=epochtime
+
+if which python >/dev/null 2>&1 ; then
+    gcd() { python3 -c "import math; print(math.gcd($1, $2))" ; }  # MEMO: max 2 vals
+    lcm() { python3 -c "import math; print(abs($1*$2) // math.gcd($1, $2))" ; }  # https://stackoverflow.com/questions/51716916/built-in-module-to-calculate-least-common-multiple
+
+    # moved in scripts:
+    # usage: $0 "set1_el1 set1_el2 set1_el3 ..." "set2_el1 set2_el2 set2_el3 ..."
+    #pythonsetop_fromfiles() { python -c "import sys, itertools; s=set(open(\"$1\").read().splitlines()) ; print('\n'.join(map(str, list($2(s)))))" ;  }
+    #pythonsetop_fromargs() { python -c "import sys, itertools; s=set(\"$1\").split()) ; print('\n'.join(map(str, list($2(s)))))" ;  }
+    #python2setop_fromfiles() { python -c "import sys; set1=set(open(\"$1\").read().splitlines()) ; set2=set(open(\"$2\").read().splitlines()) ; print('\n'.join(map(str, list(set1.$3(set2)))))" ;  }
+    #python2setop_fromstdin() { ...
+    #python2setop_fromargs() { set1=set(\"$1\".split()) ; set2=set(\"$2\".split()) ; print(list(itertools.product(set1, set2)))" ; }
+    #union() { python2setop_fromfiles "$1" "$2" union ;  }
+    #intersection() { python2setop_fromfiles "$1" "$2" intersection ;  }
+    #difference() { python2setop_fromfiles "$1" "$2" difference ;  }
+    #product() { python -c "import ; from pprint import pprint; set1=set(\"$1\".split()) ; set2=set(\"$2\".split()) ; pprint(list(itertools.product(set1, set2)))" ; }
+    #alias cartesian-product=productset
+
+    # usage: $0 "el1 el2 el3 ..." EXPONENT
+    #setpower() { python -c "import itertools, math; from pprint import pprint; args_list=\"$*\".split() ; pprint(list(itertools.product(args_list[0:-1], repeat=int(args_list[-1]))))" ; }
+    #alias cartesian-power=powerset
+
+    # usage: $0 "el1 el2 el3 ..."
+    #permutationspy() { python -c "import itertools; from pprint import pprint; args_list=\"$*\".split() ; pprint(list(itertools.permutations(args_list)))" ; }  #  https://stackoverflow.com/questions/104420/how-to-generate-all-permutations-of-a-list
+    #permutationspy2() { pythonsetop_fromfiles "$1" itertools.permutations ; }
+    alias anagrams=permutations
+    #powersetpy() { python -c "import itertools, math; from pprint import pprint; s=\"$*\".split() ; pprint(list(itertools.chain.from_iterable(itertools.combinations(s, r) for r in range(len(s)+1))))" ; }
+
+    # usage: $0 "el1 el2 el3 ..." ELEMENTS_NO
+    #permutationspartial() { python -c "import itertools; from pprint import pprint; args_list=\"$*\".split() ; pprint(list(itertools.permutations(args_list[0:-1], int(args_list[-1]))))" ; }
+    #alias dispositions=permutationspartial
+    # TODO: permutationsrepeated() {}
+    #combinations() { python -c "import itertools; from pprint import pprint; args_list=\"$*\".split() ; pprint(list(itertools.combinations(args_list[0:-1], int(args_list[-1]))))" ; }
+    #combinationsrepeated() { python -c "import itertools; from pprint import pprint; args_list=\"$*\".split() ; pprint(list(itertools.combinations_with_replacement(args_list[0:-1], int(args_list[-1]))))" ; }
+
+    factorial() { python3 -c "import math; print(math.factorial($1))" ; }  # compute "n!"
+    alias anagramscount=permutationscount
+    permutationscount() { python -c "from math import factorial; n = $1 ; k = $2 ; print( factorial(n) / factorial(n-k) )" ; }  # compute "n! / (n - k)!"
+    #alias dispositionscount=permutationscount
+    #dispositionsrepeatedcount() { echo "$1 ^ $2" | bc ; }  # compute "n^k"
+    # ALTERNATIVE: from scipy.special import perm; perm(n, k, exact=True)  # https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.perm.html
+    combinationscount() { python -c "from math import factorial; n = $1 ; k = $2 ; print( factorial(n) / ( factorial(k) * factorial(n-k) ) )" ; }  # compute "binomial(n,k) = n! / (k! * (n - k)!)"
+    # ALTERNATIVE: from scipy.special import comb; comb(n, k, exact=True)  # https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.comb.html
+    combinationsrepeatedcount() { python -c "from scipy.special import comb; n = $1 ; k = $2 ; print(comb(n, k, exact=True, repetition=True))" ; }
+fi
+
 
 alias netbench=webbench
 alias speedtest=webbench
-
-type sd 2> /dev/null && alias replace=sd
 
 alias wildcards2re="sed 's/\./\\\./g; s/\*/\.\*/g; s/?/./g'"
 
@@ -890,6 +965,7 @@ alias pastefile=pbpastefile
 #alias resolve=ipget
 #alias ipaddr="ip addr"
 alias getip=ipget
+alias getmacaddr=macaddrget
 macaddrouigrep() { grep -s "$@" /var/lib/ieee-data/oui.txt  /usr/share/ieee-data/oui.txt  /usr/share/nmap/nmap-mac-prefixes  /usr/share/misc/oui.txt ; }  # https://www.poftut.com/how-to-lookup-oui-organizationally-unique-identifier-in-linux/
 isprivateip() { python3 -c "import ipaddress ; print(ipaddress.ip_address(\"$1\").is_private)" ; }
 ispublicip() { python3 -c "import ipaddress ; print(not ipaddress.ip_address(\"$1\").is_private)" ; }
@@ -1478,51 +1554,6 @@ alias ratio=percentage
 #	alias setsize="setop --count"
 #fi
 
-if which python >/dev/null 2>&1 ; then
-    gcd() { python3 -c "import math; print(math.gcd($1, $2))" ; }  # MEMO: max 2 vals
-    lcm() { python3 -c "import math; print(abs($1*$2) // math.gcd($1, $2))" ; }  # https://stackoverflow.com/questions/51716916/built-in-module-to-calculate-least-common-multiple
-
-	# moved in scripts
-    # usage: $0 "set1_el1 set1_el2 set1_el3 ..." "set2_el1 set2_el2 set2_el3 ..."
-    #pythonsetop_fromfiles() { python -c "import sys, itertools; s=set(open(\"$1\").read().splitlines()) ; print('\n'.join(map(str, list($2(s)))))" ;  }
-    #pythonsetop_fromargs() { python -c "import sys, itertools; s=set(\"$1\").split()) ; print('\n'.join(map(str, list($2(s)))))" ;  }
-    #python2setop_fromfiles() { python -c "import sys; set1=set(open(\"$1\").read().splitlines()) ; set2=set(open(\"$2\").read().splitlines()) ; print('\n'.join(map(str, list(set1.$3(set2)))))" ;  }
-    #python2setop_fromstdin() { ...
-    #python2setop_fromargs() { set1=set(\"$1\".split()) ; set2=set(\"$2\".split()) ; print(list(itertools.product(set1, set2)))" ; }
-    #union() { python2setop_fromfiles "$1" "$2" union ;  }
-    #intersection() { python2setop_fromfiles "$1" "$2" intersection ;  }
-    #difference() { python2setop_fromfiles "$1" "$2" difference ;  }
-    #product() { python -c "import ; from pprint import pprint; set1=set(\"$1\".split()) ; set2=set(\"$2\".split()) ; pprint(list(itertools.product(set1, set2)))" ; }
-    #alias cartesian-product=productset
-
-    # usage: $0 "el1 el2 el3 ..." EXPONENT
-    #setpower() { python -c "import itertools, math; from pprint import pprint; args_list=\"$*\".split() ; pprint(list(itertools.product(args_list[0:-1], repeat=int(args_list[-1]))))" ; }
-    #alias cartesian-power=powerset
-
-    # usage: $0 "el1 el2 el3 ..."
-    #permutationspy() { python -c "import itertools; from pprint import pprint; args_list=\"$*\".split() ; pprint(list(itertools.permutations(args_list)))" ; }  #  https://stackoverflow.com/questions/104420/how-to-generate-all-permutations-of-a-list
-    #permutationspy2() { pythonsetop_fromfiles "$1" itertools.permutations ; }
-    alias anagrams=permutations
-    #powersetpy() { python -c "import itertools, math; from pprint import pprint; s=\"$*\".split() ; pprint(list(itertools.chain.from_iterable(itertools.combinations(s, r) for r in range(len(s)+1))))" ; }
-
-    # usage: $0 "el1 el2 el3 ..." ELEMENTS_NO
-    #permutationspartial() { python -c "import itertools; from pprint import pprint; args_list=\"$*\".split() ; pprint(list(itertools.permutations(args_list[0:-1], int(args_list[-1]))))" ; }
-    #alias dispositions=permutationspartial
-    # TODO: permutationsrepeated() {}
-    #combinations() { python -c "import itertools; from pprint import pprint; args_list=\"$*\".split() ; pprint(list(itertools.combinations(args_list[0:-1], int(args_list[-1]))))" ; }
-    #combinationsrepeated() { python -c "import itertools; from pprint import pprint; args_list=\"$*\".split() ; pprint(list(itertools.combinations_with_replacement(args_list[0:-1], int(args_list[-1]))))" ; }
-
-    factorial() { python3 -c "import math; print(math.factorial($1))" ; }  # compute "n!"
-    alias anagramscount=permutationscount
-    permutationscount() { python -c "from math import factorial; n = $1 ; k = $2 ; print( factorial(n) / factorial(n-k) )" ; }  # compute "n! / (n - k)!"
-    #alias dispositionscount=permutationscount
-    #dispositionsrepeatedcount() { echo "$1 ^ $2" | bc ; }  # compute "n^k"
-    # ALTERNATIVE: from scipy.special import perm; perm(n, k, exact=True)  # https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.perm.html
-    combinationscount() { python -c "from math import factorial; n = $1 ; k = $2 ; print( factorial(n) / ( factorial(k) * factorial(n-k) ) )" ; }  # compute "binomial(n,k) = n! / (k! * (n - k)!)"
-    # ALTERNATIVE: from scipy.special import comb; comb(n, k, exact=True)  # https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.comb.html
-    combinationsrepeatedcount() { python -c "from scipy.special import comb; n = $1 ; k = $2 ; print(comb(n, k, exact=True, repetition=True))" ; }
-fi
-
 #alias convertunits=calc
 #alias unitsconvert=units
 
@@ -1560,6 +1591,7 @@ if which qalc >/dev/null 2>&1 ; then
     
     # constants
     alias pi="qalc pi"
+    alias euler="qalc e"
     alias goldenratio="qalc golden"
     
     # functions
@@ -2007,6 +2039,7 @@ alias connectionsls="netstat -vtu"
 freeportudp() { fuser -ivk $1/udp ; }
 freeporttcp() { fuser -ivk $1/tcp ; }
 alias fdls=lsof
+alias connectedls="iw dev wlan0 station dump"
 
 # nmap-only aliases
 if which nmap >/dev/null 2>&1 ; then
@@ -2406,11 +2439,12 @@ fi
 # esptool aliases
 if which esptool.py >/dev/null 2>&1 ; then
     alias esptool=esptool.py
-    alias esp32info="esptool.py flash_id"
-    alias esp32backup="esptool.py read_flash 0 ALL "
+    alias esp32info="esptool flash_id"
+    alias esp32backup="esptool read_flash 0 ALL "
     alias esp32erase="esptool erase_flash"
     alias esp32flash="esptool write_flash 0x0"
     alias esp32reset="esptool --before default_reset --after hard_reset chip_id"
+    alias esp32imageinfo="esptool image-info"
 fi
 
 # platformio aliases
@@ -2432,10 +2466,11 @@ if which ampy >/dev/null 2>&1 ; then
 fi
 
 
-#if which mpremote >/dev/null 2>&1 ; then
-#	alias upyrun="mpremote a0 run"
-#	alias upyreset="mpremote a0 reset"
-#fi
+# cirtcuitpython aliases
+if which mpremote >/dev/null 2>&1 ; then
+	alias cirtcuitpythonrun="mpremote run"
+	alias cirtcuitpythonreset="mpremote reset"
+fi
 
 alias vscode=code
 

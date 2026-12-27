@@ -24,6 +24,8 @@ export XDG_CONFIG_DIRS=$SANDBOX_ROOT_PATH:$XDG_CONFIG_DIRS
 export XDG_RUNTIME_DIR=$SANDBOX_ROOT_PATH
 #export XDG_RUNTIME_DIR=$RAMDRIVE
 
+#TODO: remove secrets from the env
+
 # remove sudo cached password
 sudo -K
 
